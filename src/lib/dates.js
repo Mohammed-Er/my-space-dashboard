@@ -10,12 +10,58 @@ export function getLocalTodayString() {
   return toDateString(new Date());
 }
 
+/**
+ * Parses a YYYY-MM-DD string into a local Date at midnight (no UTC shift).
+ */
+export function parseDateString(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function addDays(dateString, delta) {
+  const date = parseDateString(dateString);
+  date.setDate(date.getDate() + delta);
+  return toDateString(date);
+}
+
+/**
+ * Returns 0 (Sun) through 6 (Sat) in the user's local timezone.
+ */
+export function getWeekday(dateString) {
+  return parseDateString(dateString).getDay();
+}
+
+export function getRecentDateStrings(endDateString, count = 14) {
+  const dates = [];
+  for (let i = count - 1; i >= 0; i -= 1) {
+    dates.push(addDays(endDateString, -i));
+  }
+  return dates;
+}
+
 export function formatReadableDate(date) {
   return date.toLocaleDateString(undefined, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+  });
+}
+
+export function formatDateStringLong(dateString) {
+  return formatReadableDate(parseDateString(dateString));
+}
+
+export function formatShortDate(dateString) {
+  return parseDateString(dateString).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatWeekdayShort(dateString) {
+  return parseDateString(dateString).toLocaleDateString(undefined, {
+    weekday: 'short',
   });
 }
 

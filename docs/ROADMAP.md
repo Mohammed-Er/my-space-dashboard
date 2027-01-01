@@ -10,21 +10,20 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 
 ---
 
-## Next Up: Database Foundation & Authentication *(Awaiting Schema Approval)*
-- Install `@supabase/supabase-js` only.
-- Commit `supabase/migrations/0001_initial_schema.sql` (10 core tables, constraints, triggers, indexes, RLS policies + cross-user FK checks) and synthetic `supabase/seed.sql`.
-- Add `src/lib/supabase.js`, `src/hooks/useAuth.js`, `src/components/layout/ProtectedRoute.jsx`.
-- Wire real sign-in on `LoginPage.jsx`, sign-out on `SettingsPage.jsx`, and lazy `user_settings` upsert on first login.
-- Test auth flows and RLS isolation (once Supabase project credentials are placed in `.env.local`).
+## Completed: Database Foundation & Authentication
+- Installed `@supabase/supabase-js` only.
+- Applied `supabase/migrations/0001_initial_schema.sql` (10 core tables, constraints, 11 triggers, 10 indexes, 40 RLS policies + cross-user FK checks) and `0002_revoke_unneeded_authenticated_privileges.sql` (40 authenticated grants, 0 anon grants), plus synthetic `supabase/seed.sql`.
+- Added `src/lib/supabase.js`, `src/hooks/useAuth.js`, `src/components/auth/AuthProvider.jsx`, `src/components/layout/ProtectedRoute.jsx`, real sign-in/out, and lazy `user_settings` upsert.
+- Verified schema, project deletion trigger, cross-user isolation, FK ownership protection, anon denial, login, logout, protected routes, and session persistence.
 
 ---
 
-## Milestone A — Habits & Routines
-- Build `src/services/habits.js` and `src/services/categories.js` (scoped category CRUD reusable across sections).
+## Milestone A — Habits & Routines *(Implemented — Pending Live Authenticated QA)*
+- Built `src/services/habits.js` and `src/services/categories.js` (scoped category CRUD reusable across sections).
 - Create, edit, delete, and archive habits; custom habit categories (`habit` / `general`).
-- Morning, evening, and custom routines; daily, selected-weekday, and custom recurrence.
+- Morning, evening, and custom routines; `daily` and `selected_weekdays` recurrence (1 day = weekly, multiple = custom).
 - Separate `habit_logs` records per date (no duplicate habit definitions).
-- Complete/uncomplete habits, view historical completion records and previous days' progress, reorder habits and routines (`sort_order`).
+- Complete/uncomplete habits, 14-day historical completion view + per-habit inline history, previous days' progress, and habit/routine reordering (`sort_order`).
 
 ## Milestone B — Tasks & Planner
 - Build `src/services/tasks.js`.
