@@ -44,19 +44,19 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 - Added interactive goal completion toggle inside Planner Day view.
 - Verified via diff/security review, ESLint, production build, Node unit tests, and user-approved manual authenticated QA; merged into `main`.
 
-## Milestone D — Opportunities *(Implemented — Pending Comprehensive Review)*
+## Completed & Merged: Milestone D — Opportunities
 - Built `src/services/opportunities.js` and `src/features/opportunities/*`.
 - Tracks competitions, scholarships, research programs, internships, and `'other'` opportunities with type & status filters, validated `http(s)://` URLs, deadlines, inline `requirements_checklist` (`JSONB`), status, notes, next action, archive, and confirm-delete.
 
-## Milestone E — Learning & Skills *(Implemented — Pending Comprehensive Review)*
+## Completed & Merged: Milestone E — Learning & Skills
 - Built `src/services/skills.js` and `src/features/learning/*`.
 - Full CRUD for skills with objective, status, notes, inline JSONB milestones (add/edit/complete/remove + progress %), inline JSONB resource links (add/edit/remove with `http(s)://` validation), archive, and confirm-delete.
 
-## Milestone F — Notes & Journal *(Implemented — Pending Comprehensive Review)*
+## Completed & Merged: Milestone F — Notes & Journal
 - Built `src/services/notes.js` and `src/features/notes/*`.
 - Unified notes & journal entries (`entry_type`), local dates, scoped categories (`note` / `general`), search, optional `mood` check-in (`great`, `good`, `regular`, `low`), edit, delete, and archive. Deep-link support for Today's reflection.
 
-## Milestone G — Dashboard Integration, Pomodoro, Archive & Export *(Implemented — Pending Comprehensive Review)*
+## Completed & Merged: Milestone G — Dashboard Integration, Pomodoro, Archive & Export
 - Connected all Today dashboard widgets to live Supabase data: habit completion & toggle, today's/overdue tasks, monthly calendar markers (click → `/planner?date=`), weekly/monthly goal toggles, upcoming deadlines, active projects, daily reflection.
 - Completed client-side Pomodoro timer (`usePomodoro.js` + `PomodoroCard.jsx`: start, pause, resume, reset, focus/break toggle, custom durations; no session history DB).
 - Completed `ArchivePage.jsx` across all 8 archivable tables (restore & permanent delete).
