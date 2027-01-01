@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileHeader } from './MobileHeader';
 import { ROUTE_TITLES } from './navConfig';
+import { AssistantWidget } from '../../features/assistant/AssistantWidget';
 import { listActiveProjects } from '../../services/projects';
 
 export function AppShell({ theme, onThemeChange, onToggleTheme }) {
@@ -73,6 +74,8 @@ export function AppShell({ theme, onThemeChange, onToggleTheme }) {
           <Outlet />
         </div>
       </main>
+
+      <AssistantWidget />
     </div>
   );
 }
