@@ -27,11 +27,13 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 - Complete/uncomplete habits, 14-day historical completion view + per-habit inline history, previous days' progress, and habit/routine reordering (`sort_order`).
 - Verified via ESLint, production build, multi-timezone (`UTC`, `Europe/Athens`, `America/New_York`) midnight unit tests, full authenticated browser QA, secret scan, logout persistence verification, and merged into `main`.
 
-## Milestone B — Tasks & Planner
-- Build `src/services/tasks.js`.
-- Tasks CRUD with descriptions, local due dates, optional times, priorities, categories, completion status, and optional project link.
-- Derived *Today*, *Upcoming*, *Overdue*, and *Completed* views.
-- Daily, weekly, and monthly Planner views displaying actual task dates, goals, milestones, and deadlines.
+## Completed & Merged: Milestone B — Tasks & Planner
+- Built `src/services/tasks.js` and lightweight `src/services/projects.js` (`listActiveProjects`).
+- Tasks CRUD with descriptions, local due dates, optional times, priorities, scoped categories (`task` / `general`), completion status (`todo` / `in_progress` / `done`), archive, delete confirmation, and optional project link.
+- Derived *Today*, *Upcoming*, *Overdue*, *All active*, and *Completed* views.
+- Daily, weekly, and monthly Planner views displaying real task dates, optional times, goals, project deadlines, and opportunity deadlines (with quick day drill-down and `+ Add task`).
+- Smooth view switching (no full-screen loading flash after initial load) and milestone/project invariant guard in `updateTask`.
+- Verified via diff/security review, ESLint, production build, Milestone A & B unit tests, authenticated Milestone B browser QA, and merged into `main`. *(Post-fix live browser regression re-run was blocked by browser-subagent quota.)*
 
 ## Milestone C — Projects & Goals
 - Build `src/services/projects.js` and `src/services/goals.js`.
