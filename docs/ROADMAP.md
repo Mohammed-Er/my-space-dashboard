@@ -44,10 +44,11 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 - Added interactive goal completion toggle inside Planner Day view.
 - Verified via diff/security review, ESLint, production build, Node unit tests, and user-approved manual authenticated QA; merged into `main`.
 
-## Milestone D — Opportunities
-- Build `src/services/opportunities.js`.
-- Track competitions, scholarships, research programs, internships, and `'other'` opportunities.
-- Organization, validated application URL, deadline, `requirements_checklist` (`JSONB`), status, notes, next action, archive.
+## Milestone D — Opportunities *(Implemented — Pending Manual Browser QA)*
+- Built `src/services/opportunities.js` and `src/features/opportunities/*`.
+- Tracks competitions, scholarships, research programs, internships, and `'other'` opportunities with type & status filters.
+- Organization, validated `http(s)://` application URL, deadline (with past-due indicator for open statuses), inline `requirements_checklist` (`JSONB` add/toggle/remove + progress bar), status (`researching`, `preparing`, `submitted`, `accepted`, `rejected`, `closed`), notes, next action, archive, and confirm-delete.
+- Verified via ESLint, production build, and unit tests. Live authenticated browser QA pending manual check (browser subagent blocked by quota `429`).
 
 ## Milestone E — Learning & Skills
 - Build `src/services/skills.js`.
