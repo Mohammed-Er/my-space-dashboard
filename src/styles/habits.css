@@ -199,6 +199,15 @@
   border-color: var(--accent);
 }
 
+.habit-check-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.habit-check-btn:disabled:hover {
+  border-color: var(--border-strong);
+}
+
 .habit-main {
   flex: 1;
   min-width: 0;

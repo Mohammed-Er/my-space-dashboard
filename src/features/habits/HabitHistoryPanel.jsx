@@ -1,5 +1,5 @@
 import { formatShortDate, formatWeekdayShort } from '../../lib/dates';
-import { getDayCompletionStats, isHabitCompletedOnDate, isHabitScheduledOnDate } from './habitUtils';
+import { getDayCompletionStats, getHabitDayStatus } from './habitUtils';
 
 export function HabitHistoryPanel({
   habits,
@@ -82,30 +82,20 @@ export function HabitHistoryPanel({
                 <tr key={habit.id}>
                   <td className="history-name-col">{habit.name}</td>
                   {recentDates.map((dateString) => {
-                    const scheduled = isHabitScheduledOnDate(habit, dateString);
-                    const completed = isHabitCompletedOnDate(logsMap, habit.id, dateString);
-                    if (scheduled) {
+                    const dayStatus = getHabitDayStatus(habit, logsMap, dateString);
+                    if (dayStatus.scheduled) {
                       scheduledCount += 1;
-                      if (completed) doneCount += 1;
+                      if (dayStatus.completed) doneCount += 1;
                     }
-                    const statusClass = completed
-                      ? 'done'
-                      : scheduled
-                        ? 'scheduled'
-                        : 'off';
                     return (
                       <td
                         key={dateString}
                         className={`history-cell-col${dateString === selectedDate ? ' selected' : ''}`}
                       >
                         <span
-                          className={`history-dot ${statusClass}`}
-                          title={`${habit.name} · ${formatShortDate(dateString)}: ${
-                            completed ? 'Completed' : scheduled ? 'Not completed' : 'Not scheduled'
-                          }`}
-                          aria-label={`${formatShortDate(dateString)}: ${
-                            completed ? 'completed' : scheduled ? 'not completed' : 'not scheduled'
-                          }`}
+                          className={`history-dot ${dayStatus.state}`}
+                          title={`${habit.name} · ${formatShortDate(dateString)}: ${dayStatus.label}`}
+                          aria-label={`${formatShortDate(dateString)}: ${dayStatus.label.toLowerCase()}`}
                         />
                       </td>
                     );
@@ -128,7 +118,7 @@ export function HabitHistoryPanel({
           <span className="history-dot scheduled" aria-hidden="true" /> Scheduled (not done)
         </span>
         <span className="legend-item">
-          <span className="history-dot off" aria-hidden="true" /> Not scheduled
+          <span className="history-dot off" aria-hidden="true" /> Not scheduled / Not started
         </span>
       </div>
     </section>

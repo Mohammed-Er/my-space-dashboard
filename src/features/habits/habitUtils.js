@@ -1,4 +1,4 @@
-import { getWeekday } from '../../lib/dates.js';
+import { getWeekday, toDateString } from '../../lib/dates.js';
 
 export const WEEKDAY_OPTIONS = [
   { value: 0, short: 'Sun', label: 'Sunday' },
@@ -19,8 +19,29 @@ export const CATEGORY_COLOR_SWATCHES = [
   '#64748b',
 ];
 
+/**
+ * Derives the habit's local YYYY-MM-DD creation date from its timestamptz
+ * `created_at` value without UTC shifting.
+ */
+export function getHabitCreatedDateString(habit) {
+  if (!habit?.created_at) return null;
+  const parsed = new Date(habit.created_at);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return toDateString(parsed);
+}
+
+/**
+ * Returns true if `dateString` is strictly earlier than the habit's local creation date.
+ */
+export function isDateBeforeHabitCreation(habit, dateString) {
+  const createdDate = getHabitCreatedDateString(habit);
+  if (!createdDate || !dateString) return false;
+  return dateString < createdDate;
+}
+
 export function isHabitScheduledOnDate(habit, dateString) {
   if (!habit) return false;
+  if (isDateBeforeHabitCreation(habit, dateString)) return false;
   if (habit.recurrence_type === 'daily') return true;
   if (habit.recurrence_type === 'selected_weekdays') {
     const weekday = getWeekday(dateString);
@@ -95,7 +116,29 @@ export function isHabitCompletedOnDate(logsMap, habitId, dateString) {
 }
 
 /**
+ * Returns unified display & scheduling status for a habit on a given local date.
+ * Preserves existing completed logs visually even on dates prior to creation.
+ */
+export function getHabitDayStatus(habit, logsMap, dateString) {
+  const beforeCreation = isDateBeforeHabitCreation(habit, dateString);
+  const scheduled = isHabitScheduledOnDate(habit, dateString);
+  const completed = isHabitCompletedOnDate(logsMap, habit.id, dateString);
+
+  if (completed) {
+    return { state: 'done', label: 'Completed', beforeCreation, scheduled, completed };
+  }
+  if (beforeCreation) {
+    return { state: 'off', label: 'Not started', beforeCreation, scheduled, completed };
+  }
+  if (scheduled) {
+    return { state: 'scheduled', label: 'Not completed', beforeCreation, scheduled, completed };
+  }
+  return { state: 'off', label: 'Not scheduled', beforeCreation, scheduled, completed };
+}
+
+/**
  * Computes completion ratio for scheduled habits on a given date.
+ * Habits before their local creation date are excluded from total & completed.
  */
 export function getDayCompletionStats(habits, logsMap, dateString) {
   const scheduled = habits.filter((habit) => isHabitScheduledOnDate(habit, dateString));
@@ -125,7 +168,7 @@ export function swapHabitOrder(allHabits, sourceHabitId, targetHabitId) {
 }
 
 /**
- * Moves an entire routine group up (-1) or down (+1) relative to another group key,
+ * Moves an entire routine group relative to another group key,
  * returning the new global ordered list of habit IDs.
  */
 export function swapRoutineGroups(allHabits, sourceGroupKey, targetGroupKey) {

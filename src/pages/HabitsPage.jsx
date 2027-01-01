@@ -34,6 +34,7 @@ import {
   buildLogsMap,
   getDayCompletionStats,
   groupHabitsByRoutine,
+  isDateBeforeHabitCreation,
   isHabitScheduledOnDate,
   swapHabitOrder,
   swapRoutineGroups,
@@ -176,6 +177,11 @@ export function HabitsPage() {
   };
 
   const handleToggleCompletion = async (habitId, nextCompleted) => {
+    const habit = habits.find((item) => item.id === habitId);
+    if (nextCompleted && isDateBeforeHabitCreation(habit, selectedDate)) {
+      return;
+    }
+
     setError('');
     setPendingHabitId(habitId);
 

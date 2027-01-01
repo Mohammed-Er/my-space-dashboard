@@ -11,8 +11,8 @@ import {
 import { formatShortDate } from '../../lib/dates';
 import {
   formatRecurrenceLabel,
-  isHabitCompletedOnDate,
-  isHabitScheduledOnDate,
+  getHabitCreatedDateString,
+  getHabitDayStatus,
 } from './habitUtils';
 
 export function RoutineGroupCard({
@@ -36,13 +36,12 @@ export function RoutineGroupCard({
 }) {
   const [expandedHistoryId, setExpandedHistoryId] = useState(null);
 
-  const scheduledCount = group.habits.filter((habit) =>
-    isHabitScheduledOnDate(habit, selectedDate),
-  ).length;
-  const completedCount = group.habits.filter(
-    (habit) =>
-      isHabitScheduledOnDate(habit, selectedDate) &&
-      isHabitCompletedOnDate(logsMap, habit.id, selectedDate),
+  const dayStatuses = group.habits.map((habit) =>
+    getHabitDayStatus(habit, logsMap, selectedDate),
+  );
+  const scheduledCount = dayStatuses.filter((status) => status.scheduled).length;
+  const completedCount = dayStatuses.filter(
+    (status) => status.scheduled && status.completed,
   ).length;
 
   return (
@@ -83,11 +82,13 @@ export function RoutineGroupCard({
 
       <div className="habit-list">
         {group.habits.map((habit, index) => {
-          const scheduled = isHabitScheduledOnDate(habit, selectedDate);
-          const completed = isHabitCompletedOnDate(logsMap, habit.id, selectedDate);
+          const status = getHabitDayStatus(habit, logsMap, selectedDate);
+          const { beforeCreation, scheduled, completed } = status;
+          const createdDate = getHabitCreatedDateString(habit);
           const category = habit.category_id ? categoriesById.get(habit.category_id) : null;
           const isPending = pendingHabitId === habit.id;
           const isHistoryOpen = expandedHistoryId === habit.id;
+          const blockNewLog = beforeCreation && !completed;
 
           return (
             <div key={habit.id} className="habit-item-wrap">
@@ -96,12 +97,19 @@ export function RoutineGroupCard({
                   type="button"
                   className={`habit-check-btn${completed ? ' checked' : ''}`}
                   onClick={() => onToggleCompletion(habit.id, !completed)}
-                  disabled={isPending}
+                  disabled={isPending || blockNewLog}
                   aria-pressed={completed}
+                  title={
+                    blockNewLog
+                      ? `Not started on ${formatShortDate(selectedDate)} (created ${formatShortDate(createdDate)})`
+                      : undefined
+                  }
                   aria-label={
-                    completed
-                      ? `Mark "${habit.name}" incomplete for ${selectedDate}`
-                      : `Mark "${habit.name}" complete for ${selectedDate}`
+                    blockNewLog
+                      ? `"${habit.name}" had not started yet on ${selectedDate}`
+                      : completed
+                        ? `Mark "${habit.name}" incomplete for ${selectedDate}`
+                        : `Mark "${habit.name}" complete for ${selectedDate}`
                   }
                 >
                   {completed && <Check size={14} strokeWidth={2.6} />}
@@ -113,7 +121,11 @@ export function RoutineGroupCard({
                   </div>
                   <div className="habit-meta">
                     <span>{formatRecurrenceLabel(habit)}</span>
-                    {!scheduled && <span className="habit-off-tag">Not scheduled</span>}
+                    {beforeCreation ? (
+                      <span className="habit-off-tag">Not started</span>
+                    ) : (
+                      !scheduled && <span className="habit-off-tag">Not scheduled</span>
+                    )}
                     {category && (
                       <span className="habit-cat-chip">
                         <span
@@ -193,16 +205,13 @@ export function RoutineGroupCard({
               {isHistoryOpen && (
                 <div className="habit-inline-history" aria-label={`14-day history for ${habit.name}`}>
                   {recentDates.map((dateString) => {
-                    const dayScheduled = isHabitScheduledOnDate(habit, dateString);
-                    const dayDone = isHabitCompletedOnDate(logsMap, habit.id, dateString);
-                    const state = dayDone ? 'done' : dayScheduled ? 'scheduled' : 'off';
+                    const dayStatus = getHabitDayStatus(habit, logsMap, dateString);
                     return (
                       <div key={dateString} className="inline-history-cell">
                         <span
-                          className={`history-dot ${state}`}
-                          title={`${formatShortDate(dateString)}: ${
-                            dayDone ? 'Completed' : dayScheduled ? 'Not completed' : 'Not scheduled'
-                          }`}
+                          className={`history-dot ${dayStatus.state}`}
+                          title={`${formatShortDate(dateString)}: ${dayStatus.label}`}
+                          aria-label={`${formatShortDate(dateString)}: ${dayStatus.label}`}
                         />
                         <span className="inline-history-num tabular-nums">
                           {Number(dateString.slice(8, 10))}
