@@ -49,7 +49,7 @@ export function TaskFormModal({
       title: trimmedTitle,
       description: description.trim() || null,
       dueDate: dueDate || null,
-      dueTime: dueDate && dueTime ? dueTime : dueTime || null,
+      dueTime: dueTime || null,
       priority,
       status,
       categoryId: categoryId || null,

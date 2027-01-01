@@ -76,7 +76,8 @@ export async function updateTask(id, updates) {
     }
   }
   if (updates.isMilestone !== undefined) {
-    payload.is_milestone = Boolean(updates.isMilestone);
+    payload.is_milestone =
+      payload.project_id === null ? false : Boolean(updates.isMilestone);
   }
   if (updates.status !== undefined) {
     payload.status = updates.status;
