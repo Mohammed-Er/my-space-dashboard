@@ -18,14 +18,14 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 
 ---
 
-## Completed: Milestone A — Habits & Routines
+## Completed & Merged: Milestone A — Habits & Routines
 - Built `src/services/habits.js` and `src/services/categories.js` (scoped category CRUD reusable across sections).
 - Create, edit, delete, and archive habits; custom habit categories (`habit` / `general`).
 - Morning, evening, and custom routines; `daily` and `selected_weekdays` recurrence (1 day = weekly, multiple = custom).
 - Separate `habit_logs` records per date (no duplicate habit definitions).
 - Local `created_at` boundary: habits do not count as scheduled, missed, or completable on dates before their local creation date (preserving any existing historical logs).
 - Complete/uncomplete habits, 14-day historical completion view + per-habit inline history, previous days' progress, and habit/routine reordering (`sort_order`).
-- Verified via ESLint, production build, multi-timezone (`UTC`, `Europe/Athens`, `America/New_York`) midnight unit tests, and full authenticated browser QA.
+- Verified via ESLint, production build, multi-timezone (`UTC`, `Europe/Athens`, `America/New_York`) midnight unit tests, full authenticated browser QA, secret scan, logout persistence verification, and merged into `main`.
 
 ## Milestone B — Tasks & Planner
 - Build `src/services/tasks.js`.
