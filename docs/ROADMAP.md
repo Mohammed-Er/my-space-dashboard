@@ -44,22 +44,20 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 - Added interactive goal completion toggle inside Planner Day view.
 - Verified via diff/security review, ESLint, production build, Node unit tests, and user-approved manual authenticated QA; merged into `main`.
 
-## Milestone D — Opportunities *(Implemented — Pending Manual Browser QA)*
+## Milestone D — Opportunities *(Implemented — Pending Comprehensive Review)*
 - Built `src/services/opportunities.js` and `src/features/opportunities/*`.
-- Tracks competitions, scholarships, research programs, internships, and `'other'` opportunities with type & status filters.
-- Organization, validated `http(s)://` application URL, deadline (with past-due indicator for open statuses), inline `requirements_checklist` (`JSONB` add/toggle/remove + progress bar), status (`researching`, `preparing`, `submitted`, `accepted`, `rejected`, `closed`), notes, next action, archive, and confirm-delete.
-- Verified via ESLint, production build, and unit tests. Live authenticated browser QA pending manual check (browser subagent blocked by quota `429`).
+- Tracks competitions, scholarships, research programs, internships, and `'other'` opportunities with type & status filters, validated `http(s)://` URLs, deadlines, inline `requirements_checklist` (`JSONB`), status, notes, next action, archive, and confirm-delete.
 
-## Milestone E — Learning & Skills
-- Build `src/services/skills.js`.
-- Add skills, learning objectives (`learning_goal`), status, notes, inline `milestones` (`JSONB` driving progress %), and useful `resource_links` (`JSONB`). No complex resource DB or practice logs.
+## Milestone E — Learning & Skills *(Implemented — Pending Comprehensive Review)*
+- Built `src/services/skills.js` and `src/features/learning/*`.
+- Full CRUD for skills with objective, status, notes, inline JSONB milestones (add/edit/complete/remove + progress %), inline JSONB resource links (add/edit/remove with `http(s)://` validation), archive, and confirm-delete.
 
-## Milestone F — Notes & Journal
-- Build `src/services/notes.js`.
-- Quick notes, daily journal entries, daily reflections, optional `mood` check-in (`great`, `good`, `regular`, `low`), categories, search, edit, delete, and archive.
+## Milestone F — Notes & Journal *(Implemented — Pending Comprehensive Review)*
+- Built `src/services/notes.js` and `src/features/notes/*`.
+- Unified notes & journal entries (`entry_type`), local dates, scoped categories (`note` / `general`), search, optional `mood` check-in (`great`, `good`, `regular`, `low`), edit, delete, and archive. Deep-link support for Today's reflection.
 
-## Milestone G — Dashboard Integration, Pomodoro, Archive & Export
-- Connect all Today dashboard widgets to live Supabase records (today's habit completion, today's tasks, monthly calendar markers, weekly/monthly goals, upcoming deadlines, active projects, daily reflection).
-- Finish client-side Pomodoro timer (`start`, `pause`, `resume`, `reset`, customizable focus & break durations — no session-history table).
-- Wire `ArchivePage` (restore / permanently delete across archived records) and `SettingsPage` (display name, theme sync, Pomodoro defaults, JSON/CSV client-side export).
-- Full QA pass across desktop, tablet, and mobile + Vercel deployment.
+## Milestone G — Dashboard Integration, Pomodoro, Archive & Export *(Implemented — Pending Comprehensive Review)*
+- Connected all Today dashboard widgets to live Supabase data: habit completion & toggle, today's/overdue tasks, monthly calendar markers (click → `/planner?date=`), weekly/monthly goal toggles, upcoming deadlines, active projects, daily reflection.
+- Completed client-side Pomodoro timer (`usePomodoro.js` + `PomodoroCard.jsx`: start, pause, resume, reset, focus/break toggle, custom durations; no session history DB).
+- Completed `ArchivePage.jsx` across all 8 archivable tables (restore & permanent delete).
+- Completed `SettingsPage.jsx` (display name, synced theme, Pomodoro defaults, timezone, client-side JSON/CSV export).

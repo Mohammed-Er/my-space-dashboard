@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
@@ -39,10 +40,12 @@ import {
 
 export function PlannerPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const todayString = getLocalTodayString();
+  const initialDateParam = searchParams.get('date');
 
-  const [viewMode, setViewMode] = useState('week'); // day | week | month
-  const [selectedDate, setSelectedDate] = useState(todayString);
+  const [viewMode, setViewMode] = useState(initialDateParam ? 'day' : 'week'); // day | week | month
+  const [selectedDate, setSelectedDate] = useState(initialDateParam || todayString);
 
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
