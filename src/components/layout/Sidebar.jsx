@@ -7,7 +7,7 @@ import {
 } from './navConfig';
 import { ThemeToggle } from './ThemeToggle';
 
-export function Sidebar({ isOpen, onClose, theme, onThemeChange }) {
+export function Sidebar({ isOpen, onClose, theme, onThemeChange, activeProjects = [] }) {
   const SettingsIcon = SETTINGS_NAV_ITEM.icon;
 
   return (
@@ -58,7 +58,29 @@ export function Sidebar({ isOpen, onClose, theme, onThemeChange }) {
             <Plus size={14} strokeWidth={2.2} />
           </Link>
         </div>
-        <p className="sidebar-projects-empty">No projects yet.</p>
+
+        {activeProjects.length === 0 ? (
+          <p className="sidebar-projects-empty">No projects yet.</p>
+        ) : (
+          <div className="sidebar-projects-list">
+            {activeProjects.map((project) => (
+              <Link
+                key={project.id}
+                to={`/projects?project=${project.id}`}
+                onClick={onClose}
+                className="sidebar-project-link"
+                title={project.name}
+              >
+                <span
+                  className="category-dot"
+                  style={{ backgroundColor: project.color || '#f36b16' }}
+                  aria-hidden="true"
+                />
+                <span className="sidebar-project-name">{project.name}</span>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <nav className="sidebar-nav" aria-label="Workspace">

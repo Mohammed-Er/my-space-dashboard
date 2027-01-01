@@ -35,12 +35,14 @@ Each milestone is small, testable, and aligned with `docs/PRODUCT_SPEC.md`, `doc
 - Smooth view switching (no full-screen loading flash after initial load) and milestone/project invariant guard in `updateTask`.
 - Verified via diff/security review, ESLint, production build, Milestone A & B unit tests, authenticated Milestone B browser QA, and merged into `main`. *(Post-fix live browser regression re-run was blocked by browser-subagent quota.)*
 
-## Milestone C — Projects & Goals
-- Build `src/services/projects.js` and `src/services/goals.js`.
-- Projects CRUD (start date, deadline, description, status, color dot, inline notes, archive).
-- Project tasks & milestones (`tasks.is_milestone`), with progress computed from unique completed rows (zero double-counting).
-- Weekly and monthly goals (plus daily goals supported by the unified `goals` table).
-- Populate sidebar active Projects quick-list.
+## Completed & Merged: Milestone C — Projects & Goals
+- Expanded `src/services/projects.js` (full CRUD + sidebar sync event) and added `src/services/goals.js`.
+- Projects CRUD (name, description, color dot, start date, deadline, status, inline notes, archive, delete confirmation).
+- Project tasks & milestones (`tasks.is_milestone`), inline quick-add, link existing unlinked tasks, unlink task, and progress computed from unique active rows (zero double-counting).
+- Daily, weekly, and monthly goals CRUD with start/end date validation and completion toggle.
+- Populated sidebar active Projects quick-list (`?project=<id>` expands target project directly).
+- Added interactive goal completion toggle inside Planner Day view.
+- Verified via diff/security review, ESLint, production build, Node unit tests, and user-approved manual authenticated QA; merged into `main`.
 
 ## Milestone D — Opportunities
 - Build `src/services/opportunities.js`.
