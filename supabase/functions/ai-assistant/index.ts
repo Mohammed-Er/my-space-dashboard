@@ -131,8 +131,11 @@ Deno.serve(async (req) => {
     );
   }
 
-  // 5. Resolve or verify conversation ownership via userClient (RLS)
+  // 5. Verify existing conversation ownership via userClient (RLS)
+  //    (New conversations are created AFTER generation so provider errors leave no orphans.)
   let conversationId = rawConvId;
+  let historyMessages = [];
+
   if (conversationId) {
     const { data: existingConv, error: convErr } = await userClient
       .from('ai_conversations')
@@ -144,18 +147,15 @@ Deno.serve(async (req) => {
     if (convErr || !existingConv) {
       return jsonResponse({ error: 'Conversation not found.' }, 404);
     }
-  } else {
-    const autoTitle = rawMessage.slice(0, 60) + (rawMessage.length > 60 ? '…' : '');
-    const { data: newConv, error: createErr } = await userClient
-      .from('ai_conversations')
-      .insert({ user_id: userId, title: autoTitle })
-      .select('id')
-      .single();
 
-    if (createErr || !newConv) {
-      return jsonResponse({ error: 'Could not create conversation.' }, 500);
-    }
-    conversationId = newConv.id;
+    const { data: historyRows } = await userClient
+      .from('ai_messages')
+      .select('role, content')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(MAX_HISTORY_MESSAGES);
+
+    historyMessages = [...(historyRows ?? [])].reverse();
   }
 
   // 6. Server-side timezone & date context (ignores any client-sent dates)
@@ -167,18 +167,13 @@ Deno.serve(async (req) => {
 
   const dateCtx = getServerDateContext(settings?.timezone);
 
-  // 7. Retrieve previous conversation history (capped) + scoped workspace context via RLS
-  const [{ data: historyRows }, { workspaceData, contextSummary }] = await Promise.all([
-    userClient
-      .from('ai_messages')
-      .select('role, content')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .limit(MAX_HISTORY_MESSAGES),
-    buildWorkspaceContext(userClient, dateCtx, rawMessage),
-  ]);
+  // 7. Retrieve scoped workspace context via RLS (notes/journal excluded by default)
+  const { workspaceData, contextSummary } = await buildWorkspaceContext(
+    userClient,
+    dateCtx,
+    rawMessage,
+  );
 
-  const historyMessages = [...(historyRows ?? [])].reverse();
   const promptMessages = [...historyMessages, { role: 'user', content: rawMessage }];
   const systemPrompt = buildSystemPrompt({ dateCtx, workspaceData });
 
@@ -199,7 +194,25 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Unexpected AI provider error.' }, 502);
   }
 
-  // 9. Persist both messages strictly via restricted adminClient
+  // 9. Create conversation if new (only after successful completion)
+  if (!conversationId) {
+    const autoTitle = rawMessage.slice(0, 60) + (rawMessage.length > 60 ? '…' : '');
+    const { data: newConv, error: createErr } = await adminClient
+      .from('ai_conversations')
+      .insert({ user_id: userId, title: autoTitle })
+      .select('id')
+      .single();
+
+    if (createErr || !newConv) {
+      return jsonResponse({ error: 'Could not create conversation.' }, 500);
+    }
+    conversationId = newConv.id;
+  }
+
+  // 10. Persist both messages strictly via restricted adminClient with deterministic ordering
+  const userMsgTime = new Date();
+  const assistantMsgTime = new Date(userMsgTime.getTime() + 1);
+
   const { data: insertedRows, error: insertErr } = await adminClient
     .from('ai_messages')
     .insert([
@@ -209,6 +222,7 @@ Deno.serve(async (req) => {
         role: 'user',
         content: rawMessage,
         context_summary: {},
+        created_at: userMsgTime.toISOString(),
       },
       {
         user_id: userId,
@@ -216,6 +230,7 @@ Deno.serve(async (req) => {
         role: 'assistant',
         content: completion.text,
         context_summary: contextSummary,
+        created_at: assistantMsgTime.toISOString(),
       },
     ])
     .select('id, role, content, context_summary, created_at');
@@ -226,7 +241,7 @@ Deno.serve(async (req) => {
 
   await adminClient
     .from('ai_conversations')
-    .update({ updated_at: new Date().toISOString() })
+    .update({ updated_at: assistantMsgTime.toISOString() })
     .eq('id', conversationId)
     .eq('user_id', userId);
 

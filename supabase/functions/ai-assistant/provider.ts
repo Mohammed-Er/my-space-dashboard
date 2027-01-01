@@ -72,7 +72,7 @@ export async function generateCompletion({
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     config.model,
-  )}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+  )}:generateContent`;
 
   const contents = messages.map((msg) => ({
     role: msg.role === 'assistant' ? 'model' : 'user',
@@ -97,7 +97,10 @@ export async function generateCompletion({
   try {
     response = await fetchImpl(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': config.apiKey,
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     });

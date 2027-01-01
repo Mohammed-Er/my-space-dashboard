@@ -72,6 +72,10 @@ CREATE TABLE public.ai_usage_windows (
 -- ----------------------------------------------------------------------------
 -- Atomic per-user quota enforcement RPC (service_role ONLY)
 -- ----------------------------------------------------------------------------
+-- Uses conditional INSERT/UPDATE with row-level locking via ON CONFLICT ...
+-- WHERE so rejected requests NEVER increment counters (zero compensating
+-- decrements, zero overshoot under concurrent bursts).
+-- ----------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION public.consume_ai_quota(
   p_user_id UUID,
@@ -87,6 +91,8 @@ DECLARE
   v_now TIMESTAMPTZ := now();
   v_min_start TIMESTAMPTZ := date_trunc('minute', v_now);
   v_day_start TIMESTAMPTZ := date_trunc('day', v_now);
+  v_max_min INTEGER := GREATEST(1, p_per_minute);
+  v_max_day INTEGER := GREATEST(1, p_per_day);
   v_min_count INTEGER;
   v_day_count INTEGER;
   v_retry_after INTEGER;
@@ -95,7 +101,52 @@ BEGIN
     RAISE EXCEPTION 'p_user_id is required';
   END IF;
 
-  -- Increment atomically and check both windows in one transaction
+  -- Serialize concurrent quota checks for the same user within this transaction
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+
+  -- Check & read existing minute window before mutating
+  SELECT request_count INTO v_min_count
+  FROM public.ai_usage_windows
+  WHERE user_id = p_user_id
+    AND window_kind = 'minute'
+    AND window_start = v_min_start
+  FOR UPDATE;
+
+  IF COALESCE(v_min_count, 0) >= v_max_min THEN
+    SELECT COALESCE(request_count, 0) INTO v_day_count
+    FROM public.ai_usage_windows
+    WHERE user_id = p_user_id AND window_kind = 'day' AND window_start = v_day_start;
+
+    v_retry_after := GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((v_min_start + interval '1 minute') - v_now)))::INTEGER);
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'minute_limit_exceeded',
+      'retry_after_seconds', v_retry_after,
+      'minute_used', COALESCE(v_min_count, 0),
+      'day_used', COALESCE(v_day_count, 0)
+    );
+  END IF;
+
+  -- Check & read existing day window before mutating
+  SELECT request_count INTO v_day_count
+  FROM public.ai_usage_windows
+  WHERE user_id = p_user_id
+    AND window_kind = 'day'
+    AND window_start = v_day_start
+  FOR UPDATE;
+
+  IF COALESCE(v_day_count, 0) >= v_max_day THEN
+    v_retry_after := GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((v_day_start + interval '1 day') - v_now)))::INTEGER);
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'day_limit_exceeded',
+      'retry_after_seconds', v_retry_after,
+      'minute_used', COALESCE(v_min_count, 0),
+      'day_used', COALESCE(v_day_count, 0)
+    );
+  END IF;
+
+  -- Both windows have capacity; atomically increment both
   INSERT INTO public.ai_usage_windows (user_id, window_kind, window_start, request_count)
   VALUES (p_user_id, 'minute', v_min_start, 1)
   ON CONFLICT (user_id, window_kind, window_start)
@@ -107,39 +158,6 @@ BEGIN
   ON CONFLICT (user_id, window_kind, window_start)
   DO UPDATE SET request_count = public.ai_usage_windows.request_count + 1
   RETURNING request_count INTO v_day_count;
-
-  IF v_min_count > GREATEST(1, p_per_minute) THEN
-    -- Undo both increments so rejected calls do not burn future quota
-    UPDATE public.ai_usage_windows
-    SET request_count = GREATEST(0, request_count - 1)
-    WHERE (user_id = p_user_id AND window_kind = 'minute' AND window_start = v_min_start)
-       OR (user_id = p_user_id AND window_kind = 'day' AND window_start = v_day_start);
-
-    v_retry_after := GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((v_min_start + interval '1 minute') - v_now)))::INTEGER);
-    RETURN jsonb_build_object(
-      'allowed', false,
-      'reason', 'minute_limit_exceeded',
-      'retry_after_seconds', v_retry_after,
-      'minute_used', v_min_count - 1,
-      'day_used', v_day_count - 1
-    );
-  END IF;
-
-  IF v_day_count > GREATEST(1, p_per_day) THEN
-    UPDATE public.ai_usage_windows
-    SET request_count = GREATEST(0, request_count - 1)
-    WHERE (user_id = p_user_id AND window_kind = 'minute' AND window_start = v_min_start)
-       OR (user_id = p_user_id AND window_kind = 'day' AND window_start = v_day_start);
-
-    v_retry_after := GREATEST(1, CEIL(EXTRACT(EPOCH FROM ((v_day_start + interval '1 day') - v_now)))::INTEGER);
-    RETURN jsonb_build_object(
-      'allowed', false,
-      'reason', 'day_limit_exceeded',
-      'retry_after_seconds', v_retry_after,
-      'minute_used', v_min_count - 1,
-      'day_used', v_day_count - 1
-    );
-  END IF;
 
   RETURN jsonb_build_object(
     'allowed', true,
@@ -164,13 +182,14 @@ REVOKE ALL ON TABLE
   public.ai_usage_windows
 FROM PUBLIC, anon, authenticated;
 
--- Users can manage their own conversation threads (no REFERENCES/TRIGGER/TRUNCATE)
+-- Clients: manage own conversation threads; SELECT-only on messages; zero access to quota table
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.ai_conversations TO authenticated;
-
--- Users can ONLY read messages; inserts happen strictly server-side via service_role
 GRANT SELECT ON TABLE public.ai_messages TO authenticated;
 
--- ai_usage_windows intentionally receives ZERO grants for anon/authenticated
+-- Explicit minimal privileges for service_role (Edge Function adminClient only)
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.ai_conversations TO service_role;
+GRANT SELECT, INSERT, DELETE ON TABLE public.ai_messages TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.ai_usage_windows TO service_role;
 
 ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_messages ENABLE ROW LEVEL SECURITY;

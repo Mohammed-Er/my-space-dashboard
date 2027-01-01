@@ -228,29 +228,44 @@ export async function getHabitsContext(userClient, { timezone, today, habitHisto
 
   if (error) throw error;
   const list = habits ?? [];
-  const todayWeekday = getWeekdayFromDateString(today);
-  const doneTodaySet = new Set(
-    (logs ?? []).filter((l) => l.log_date === today && l.completed).map((l) => l.habit_id),
+  const doneSet = new Set(
+    (logs ?? []).filter((l) => l.completed).map((l) => `${l.habit_id}::${l.log_date}`),
   );
+  const last7Dates = Array.from({ length: 7 }, (_, i) => addDaysToDateString(today, i - 6));
 
   const enriched = list.map((h) => {
     const createdLocal = h.created_at ? getDateInTimezone(new Date(h.created_at), timezone) : null;
-    const beforeCreation = createdLocal ? today < createdLocal : false;
-    const scheduledToday =
-      !beforeCreation &&
-      (h.recurrence_type === 'daily' ||
-        (Array.isArray(h.recurrence_days) && h.recurrence_days.includes(todayWeekday)));
+    const isScheduledOn = (dateStr) => {
+      if (createdLocal && dateStr < createdLocal) return false;
+      return (
+        h.recurrence_type === 'daily' ||
+        (Array.isArray(h.recurrence_days) && h.recurrence_days.includes(getWeekdayFromDateString(dateStr)))
+      );
+    };
+    let scheduled7 = 0;
+    let completed7 = 0;
+    for (const dateStr of last7Dates) {
+      if (isScheduledOn(dateStr)) {
+        scheduled7 += 1;
+        if (doneSet.has(`${h.id}::${dateStr}`)) completed7 += 1;
+      }
+    }
+    const scheduledToday = isScheduledOn(today);
     return {
       id: h.id,
       name: h.name,
       routine: h.routine_period === 'custom' ? h.routine_name || 'Custom' : h.routine_period,
       scheduled_today: scheduledToday,
-      completed_today: doneTodaySet.has(h.id),
+      completed_today: doneSet.has(`${h.id}::${today}`),
+      scheduled_last_7_days: scheduled7,
+      completed_last_7_days: completed7,
     };
   });
 
   const scheduled = enriched.filter((h) => h.scheduled_today);
   const completedToday = scheduled.filter((h) => h.completed_today).length;
+  const scheduled7Total = enriched.reduce((sum, h) => sum + h.scheduled_last_7_days, 0);
+  const completed7Total = enriched.reduce((sum, h) => sum + h.completed_last_7_days, 0);
 
   return {
     data: enriched,
@@ -258,6 +273,8 @@ export async function getHabitsContext(userClient, { timezone, today, habitHisto
       count: enriched.length,
       scheduled_today: scheduled.length,
       completed_today: completedToday,
+      scheduled_last_7_days: scheduled7Total,
+      completed_last_7_days: completed7Total,
       ids: enriched.map((h) => h.id),
     },
   };
