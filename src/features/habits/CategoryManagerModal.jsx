@@ -2,15 +2,24 @@ import { useEffect, useState } from 'react';
 import { Pencil, Trash2, X, Check } from 'lucide-react';
 import { CATEGORY_COLOR_SWATCHES } from './habitUtils';
 
+const DEFAULT_SCOPE_OPTIONS = [
+  { value: 'habit', label: 'Habits only' },
+  { value: 'general', label: 'General (shared)' },
+];
+
 export function CategoryManagerModal({
   categories,
+  title = 'Habit Categories',
+  defaultScope = 'habit',
+  scopeOptions = DEFAULT_SCOPE_OPTIONS,
+  emptyMessage = 'No habit categories yet.',
   onClose,
   onCreate,
   onUpdate,
   onDelete,
 }) {
   const [name, setName] = useState('');
-  const [scope, setScope] = useState('habit');
+  const [scope, setScope] = useState(defaultScope);
   const [color, setColor] = useState(CATEGORY_COLOR_SWATCHES[0]);
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
@@ -104,7 +113,7 @@ export function CategoryManagerModal({
       >
         <div className="modal-header">
           <h2 id="category-modal-title" className="card-title">
-            Habit Categories
+            {title}
           </h2>
           <button
             type="button"
@@ -144,8 +153,11 @@ export function CategoryManagerModal({
                 value={scope}
                 onChange={(event) => setScope(event.target.value)}
               >
-                <option value="habit">Habits only</option>
-                <option value="general">General (shared)</option>
+                {scopeOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -178,7 +190,7 @@ export function CategoryManagerModal({
 
         <div className="category-list">
           {categories.length === 0 ? (
-            <p className="empty-state-hint">No habit categories yet.</p>
+            <p className="empty-state-hint">{emptyMessage}</p>
           ) : (
             categories.map((category) => (
               <div key={category.id} className="category-item">

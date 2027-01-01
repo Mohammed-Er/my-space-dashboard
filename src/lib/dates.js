@@ -39,6 +39,58 @@ export function getRecentDateStrings(endDateString, count = 14) {
   return dates;
 }
 
+/**
+ * Returns the 7 local YYYY-MM-DD strings (Sunday through Saturday)
+ * for the week containing `dateString`.
+ */
+export function getWeekDates(dateString) {
+  const weekday = getWeekday(dateString);
+  const start = addDays(dateString, -weekday);
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+export function formatWeekRange(weekDates) {
+  if (!weekDates || weekDates.length === 0) return '';
+  const start = parseDateString(weekDates[0]);
+  const end = parseDateString(weekDates[weekDates.length - 1]);
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  const sameYear = start.getFullYear() === end.getFullYear();
+
+  if (sameMonth) {
+    const monthYear = start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    return `${monthYear} · ${start.getDate()}–${end.getDate()}`;
+  }
+  if (sameYear) {
+    const startLabel = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const endLabel = end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return `${startLabel} – ${endLabel}`;
+  }
+  const startLabel = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const endLabel = end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return `${startLabel} – ${endLabel}`;
+}
+
+/**
+ * Formats an HH:MM(:SS) SQL TIME value to a compact local-style label (e.g., 14:30 -> 2:30 PM).
+ */
+export function formatTimeLabel(timeString) {
+  if (!timeString) return '';
+  const [hoursStr, minutesStr] = timeString.split(':');
+  const hours = Number(hoursStr);
+  const minutes = Number(minutesStr);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return timeString;
+  const date = new Date(2000, 0, 1, hours, minutes);
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * Normalizes a SQL TIME value (HH:MM:SS) for an HTML <input type="time"> (HH:MM).
+ */
+export function toTimeInputValue(timeString) {
+  if (!timeString) return '';
+  return timeString.slice(0, 5);
+}
+
 export function formatReadableDate(date) {
   return date.toLocaleDateString(undefined, {
     weekday: 'long',
