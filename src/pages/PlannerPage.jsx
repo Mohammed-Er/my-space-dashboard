@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
@@ -47,6 +47,7 @@ export function PlannerPage() {
   const [categories, setCategories] = useState([]);
   const [context, setContext] = useState({ goals: [], opportunities: [], projects: [] });
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [error, setError] = useState('');
   const [pendingTaskId, setPendingTaskId] = useState(null);
 
@@ -106,9 +107,12 @@ export function PlannerPage() {
   useEffect(() => {
     let active = true;
     const run = async () => {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       await loadPlanner();
-      if (active) setLoading(false);
+      if (active) {
+        hasLoadedRef.current = true;
+        setLoading(false);
+      }
     };
     run();
     return () => {
