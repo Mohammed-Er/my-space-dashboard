@@ -235,14 +235,14 @@ Habit and routine definitions (never duplicated per day).
 | `name` | `TEXT` | `NOT NULL CHECK (length(trim(name)) > 0)` | |
 | `routine_period` | `TEXT` | `NOT NULL DEFAULT 'morning' CHECK (routine_period IN ('morning', 'evening', 'custom'))` | |
 | `routine_name` | `TEXT` | `NULL` | Custom routine label (e.g., `Afternoon`) |
-| `recurrence_type` | `TEXT` | `NOT NULL DEFAULT 'daily' CHECK (recurrence_type IN ('daily', 'weekly', 'custom_weekdays'))` | |
-| `recurrence_days` | `SMALLINT[]` | `NOT NULL DEFAULT '{}'` | `0` (Sun)–`6` (Sat) |
+| `recurrence_type` | `TEXT` | `NOT NULL DEFAULT 'daily' CHECK (recurrence_type IN ('daily', 'selected_weekdays'))` | |
+| `recurrence_days` | `SMALLINT[]` | `NOT NULL DEFAULT '{}'` | `0` (Sun)–`6` (Sat); 1 day = weekly, multiple = custom |
 | `sort_order` | `INTEGER` | `NOT NULL DEFAULT 0` | Reordering habits & routines |
 | `archived_at` | `TIMESTAMPTZ` | `NULL` | |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` | |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` | |
 
-- **Check constraint:** `recurrence_type <> 'custom_weekdays' OR (cardinality(recurrence_days) > 0 AND recurrence_days <@ ARRAY[0,1,2,3,4,5,6]::smallint[])`.
+- **Check constraint:** `(recurrence_type = 'daily' AND cardinality(recurrence_days) = 0) OR (recurrence_type = 'selected_weekdays' AND cardinality(recurrence_days) > 0 AND recurrence_days <@ ARRAY[0,1,2,3,4,5,6]::smallint[])`.
 
 ### 4. `habit_logs`
 Separate per-date completion records for each habit.
@@ -356,7 +356,7 @@ Competitions, scholarships, research programs, internships, and other opportunit
 | `opportunity_type` | `TEXT` | `NOT NULL CHECK (opportunity_type IN ('competition', 'scholarship', 'research', 'internship', 'other'))` | Includes `'other'` |
 | `official_url` | `TEXT` | `NULL` | Validated as `http(s)://` in UI |
 | `deadline` | `DATE` | `NULL` | |
-| `status` | `TEXT` | `NOT NULL DEFAULT 'interested' CHECK (status IN ('interested', 'preparing', 'applied', 'accepted', 'rejected', 'withdrawn'))` | |
+| `status` | `TEXT` | `NOT NULL DEFAULT 'researching' CHECK (status IN ('researching', 'preparing', 'submitted', 'accepted', 'rejected', 'closed'))` | |
 | `next_action` | `TEXT` | `NULL` | |
 | `notes` | `TEXT` | `NULL` | |
 | `requirements_checklist` | `JSONB` | `NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(requirements_checklist) = 'array')` | Simple inline checklist |
@@ -471,19 +471,20 @@ CREATE INDEX idx_notes_user_type_date
 
 ## 6. Row Level Security (RLS) Policies
 
-1. **Enable RLS on all 10 tables** (`ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;`).
-2. **No anonymous access:** All policies specify `TO authenticated`. Requests with `anon` and no session return zero rows and cannot mutate data.
-3. **Standard owner policies on all 10 tables:**
+1. **Explicit table privileges:** `REVOKE ALL ON TABLE <all 10 tables> FROM PUBLIC, anon;` and `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE <all 10 tables> TO authenticated;`. Do not rely on project default privileges.
+2. **Enable RLS on all 10 tables:** (`ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;`).
+3. **No anonymous access:** All policies specify `TO authenticated`. Requests with `anon` and no session are denied by both table privileges and RLS.
+4. **Standard owner policies on all 10 tables:**
    - `SELECT`: `USING (auth.uid() = user_id)`
    - `INSERT`: `WITH CHECK (auth.uid() = user_id)` *(plus FK check below)*
    - `UPDATE`: `USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)` *(plus FK check below)*
    - `DELETE`: `USING (auth.uid() = user_id)`
-4. **Cross-user FK ownership checks (inside `INSERT` & `UPDATE` `WITH CHECK`):**
+5. **Cross-user FK ownership checks (inside `INSERT` & `UPDATE` `WITH CHECK`):**
    - `habit_logs.habit_id`: `EXISTS (SELECT 1 FROM habits h WHERE h.id = habit_id AND h.user_id = auth.uid())`
    - `habits.category_id`, `tasks.category_id`, `notes.category_id`: `category_id IS NULL OR EXISTS (SELECT 1 FROM categories c WHERE c.id = category_id AND c.user_id = auth.uid())`
    - `tasks.project_id`: `project_id IS NULL OR EXISTS (SELECT 1 FROM projects p WHERE p.id = project_id AND p.user_id = auth.uid())`
-5. **RLS Verification Checklist (run after applying migration):**
-   - Confirm `anon` cannot `SELECT` or `INSERT` on any of the 10 tables.
+6. **RLS Verification Checklist (run after applying migration):**
+   - Confirm `anon` has no table privileges and cannot `SELECT` or `INSERT` on any of the 10 tables.
    - Using a second temporary synthetic user (User B), confirm User B cannot read, update, delete, or attach a `habit_log`, `category_id`, or `project_id` referencing User A's rows.
 
 ---
@@ -498,8 +499,8 @@ Migrations are committed in Git under `supabase/migrations/`:
    - All 10 tables with constraints and defaults.
    - All 10 indexes above.
    - `ENABLE ROW LEVEL SECURITY` + all owner and FK-ownership policies.
-2. **`supabase/seed.sql`** *(optional dev seed, synthetic data only)*
-   - Populates realistic fictional categories, habits, habit logs, tasks, milestones, goals, projects, opportunities, skills, and notes for a specified dev user UUID (never real personal data, never run automatically in production).
+2. **`supabase/seed.sql`** *(optional synthetic dev seed)*
+   - Populates realistic fictional records for a separate test account UUID. Do **not** run against your personal account or in production.
 3. Future changes add new numbered migrations (`0002_...sql`); applied migrations are never edited retroactively.
 
 ---

@@ -59,16 +59,17 @@ CREATE TABLE public.habits (
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),
   routine_period TEXT NOT NULL DEFAULT 'morning' CHECK (routine_period IN ('morning', 'evening', 'custom')),
   routine_name TEXT,
-  recurrence_type TEXT NOT NULL DEFAULT 'daily' CHECK (recurrence_type IN ('daily', 'weekly', 'custom_weekdays')),
+  recurrence_type TEXT NOT NULL DEFAULT 'daily' CHECK (recurrence_type IN ('daily', 'selected_weekdays')),
   recurrence_days SMALLINT[] NOT NULL DEFAULT '{}',
   sort_order INTEGER NOT NULL DEFAULT 0,
   archived_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT habits_recurrence_days_check CHECK (
-    recurrence_type <> 'custom_weekdays'
+    (recurrence_type = 'daily' AND cardinality(recurrence_days) = 0)
     OR (
-      cardinality(recurrence_days) > 0
+      recurrence_type = 'selected_weekdays'
+      AND cardinality(recurrence_days) > 0
       AND recurrence_days <@ ARRAY[0, 1, 2, 3, 4, 5, 6]::smallint[]
     )
   )
@@ -137,7 +138,7 @@ CREATE TABLE public.tasks (
   )
 );
 
--- Keep standalone tasks valid if their parent project is deleted
+-- Preserve ordinary tasks (and convert milestones to ordinary tasks) when a project is deleted
 CREATE OR REPLACE FUNCTION public.handle_project_delete()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -192,8 +193,8 @@ CREATE TABLE public.opportunities (
   ),
   official_url TEXT,
   deadline DATE,
-  status TEXT NOT NULL DEFAULT 'interested' CHECK (
-    status IN ('interested', 'preparing', 'applied', 'accepted', 'rejected', 'withdrawn')
+  status TEXT NOT NULL DEFAULT 'researching' CHECK (
+    status IN ('researching', 'preparing', 'submitted', 'accepted', 'rejected', 'closed')
   ),
   next_action TEXT,
   notes TEXT,
@@ -327,10 +328,11 @@ CREATE INDEX idx_notes_user_type_date
   ON public.notes (user_id, entry_type, entry_date DESC) WHERE archived_at IS NULL;
 
 -- ----------------------------------------------------------------------------
--- Security: Revoke anon access & enable RLS on all 10 tables
+-- Security: Explicit table privileges & RLS on all 10 tables
 -- ----------------------------------------------------------------------------
 
-REVOKE ALL ON public.user_settings,
+REVOKE ALL ON TABLE
+  public.user_settings,
   public.categories,
   public.habits,
   public.habit_logs,
@@ -340,7 +342,20 @@ REVOKE ALL ON public.user_settings,
   public.opportunities,
   public.skills,
   public.notes
-FROM anon;
+FROM PUBLIC, anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+  public.user_settings,
+  public.categories,
+  public.habits,
+  public.habit_logs,
+  public.projects,
+  public.tasks,
+  public.goals,
+  public.opportunities,
+  public.skills,
+  public.notes
+TO authenticated;
 
 ALTER TABLE public.user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;

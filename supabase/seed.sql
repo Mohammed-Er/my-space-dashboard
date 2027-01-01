@@ -1,9 +1,8 @@
 -- ============================================================================
 -- My Space — Synthetic Development Seed Data
 -- ============================================================================
--- Contains fictional sample data only. Never run with personal data or in
--- production. Replace the placeholder UUID below with a real dev auth.users id
--- in your local copy or Supabase SQL Editor before executing.
+-- Contains fictional sample data only. Do NOT run against your personal
+-- account or in production. Use a separate test account UUID if needed.
 -- ============================================================================
 
 DO $$
@@ -34,7 +33,7 @@ BEGIN
   INSERT INTO public.habits (id, user_id, category_id, name, routine_period, recurrence_type, recurrence_days, sort_order) VALUES
     (v_habit_walk, v_user_id, v_cat_wellness, 'Morning walk (20 min)', 'morning', 'daily', '{}', 0),
     (v_habit_read, v_user_id, v_cat_wellness, 'Read 15 pages', 'evening', 'daily', '{}', 1),
-    (v_habit_stretch, v_user_id, v_cat_wellness, 'Mobility stretch session', 'custom', 'custom_weekdays', ARRAY[1, 3, 5]::smallint[], 2);
+    (v_habit_stretch, v_user_id, v_cat_wellness, 'Mobility stretch session', 'custom', 'selected_weekdays', ARRAY[1, 3, 5]::smallint[], 2);
 
   INSERT INTO public.habit_logs (user_id, habit_id, log_date, completed, completed_at) VALUES
     (v_user_id, v_habit_walk, CURRENT_DATE - 1, true, now() - interval '1 day'),
@@ -56,7 +55,7 @@ BEGIN
   INSERT INTO public.opportunities (user_id, name, organization, opportunity_type, official_url, deadline, status, next_action, notes, requirements_checklist) VALUES
     (v_user_id, 'Spring Design Challenge', 'Example Collective', 'competition', 'https://example.com/challenge', CURRENT_DATE + 18, 'preparing', 'Finalize concept summary', 'Synthetic sample application.',
      '[{"id":"req-1","text":"Register account","is_completed":true},{"id":"req-2","text":"Submit concept PDF","is_completed":false}]'::jsonb),
-    (v_user_id, 'Community Fellowship', 'Sample Foundation', 'other', 'https://example.com/fellowship', CURRENT_DATE + 35, 'interested', 'Read eligibility guidelines', 'Uses the other opportunity type.', '[]'::jsonb);
+    (v_user_id, 'Community Fellowship', 'Sample Foundation', 'other', 'https://example.com/fellowship', CURRENT_DATE + 35, 'researching', 'Read eligibility guidelines', 'Uses the other opportunity type.', '[]'::jsonb);
 
   INSERT INTO public.skills (user_id, name, description, learning_goal, status, notes, milestones, resource_links) VALUES
     (v_user_id, 'PostgreSQL Fundamentals', 'Schema design, indexing, and RLS.', 'Design secure relational databases independently.', 'learning', 'Focus on practical queries.',
