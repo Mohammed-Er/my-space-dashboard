@@ -1,0 +1,335 @@
+/* Projects & Goals */
+.projects-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.project-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.project-card-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.project-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.project-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.project-desc {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.project-status-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.project-status-badge.status-active {
+  background-color: var(--accent-soft);
+  border-color: rgba(243, 107, 22, 0.35);
+  color: var(--accent);
+}
+
+.project-status-badge.status-completed {
+  color: #3f6a3f;
+  background-color: rgba(107, 142, 107, 0.14);
+  border-color: rgba(107, 142, 107, 0.35);
+}
+
+[data-theme='dark'] .project-status-badge.status-completed {
+  color: #a7d1a7;
+}
+
+.project-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.project-progress-text {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.project-details {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.project-notes-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-inner);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+
+.project-notes-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.project-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-subhead {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.project-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+
+.project-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.project-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.project-item-title.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.project-item-date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.inline-add-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-add-form .input {
+  flex: 1;
+  min-width: 150px;
+  padding: 7px 10px;
+}
+
+.inline-date-input {
+  flex: 0 0 148px !important;
+  min-width: 130px !important;
+}
+
+/* Goals */
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.goal-group-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.goal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-inner);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+
+.goal-row.done {
+  opacity: 0.72;
+}
+
+.goal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.goal-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.goal-title.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.goal-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.checkbox-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* Sidebar active projects quick-list */
+.sidebar-projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-project-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sidebar-project-link:hover {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.sidebar-project-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Planner interactive goal toggle */
+.planner-goal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  text-align: left;
+  color: inherit;
+}
+
+.planner-goal-toggle:hover .context-title {
+  color: var(--accent);
+}
+
+@media (max-width: 1100px) {
+  .goals-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .project-card-top {
+    flex-wrap: wrap;
+  }
+
+  .inline-date-input {
+    flex: 1 1 100% !important;
+  }
+
+  .goal-row {
+    flex-wrap: wrap;
+  }
+
+  .goal-row .row-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border);
+  }
+}

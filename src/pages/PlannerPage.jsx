@@ -26,6 +26,7 @@ import {
   toDateString,
 } from '../lib/dates';
 import { listCategories } from '../services/categories';
+import { setGoalCompleted } from '../services/goals';
 import {
   archiveTask,
   createTask,
@@ -201,6 +202,19 @@ export function PlannerPage() {
     setTasks((prev) => prev.map((item) => (item.id === data.id ? data : item)));
   };
 
+  const handleToggleGoal = async (goal, nextCompleted) => {
+    setError('');
+    const { data, error: updateError } = await setGoalCompleted(goal.id, nextCompleted);
+    if (updateError) {
+      setError(updateError.message || 'Could not update goal.');
+      return;
+    }
+    setContext((prev) => ({
+      ...prev,
+      goals: prev.goals.map((item) => (item.id === data.id ? data : item)),
+    }));
+  };
+
   const handleArchiveTask = async (task) => {
     setError('');
     const { error: archiveError } = await archiveTask(task.id);
@@ -339,6 +353,7 @@ export function PlannerPage() {
           projectsById={projectsById}
           pendingTaskId={pendingTaskId}
           onToggleTask={handleToggleTask}
+          onToggleGoal={handleToggleGoal}
           onEditTask={handleOpenEdit}
           onArchiveTask={handleArchiveTask}
           onDeleteTask={setDeleteTarget}

@@ -1,4 +1,4 @@
-import { Flag, Plus, Target, Trophy } from 'lucide-react';
+import { Check, Flag, Plus, Trophy } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { formatDateStringLong } from '../../lib/dates';
@@ -15,6 +15,7 @@ export function PlannerDayView({
   projectsById,
   pendingTaskId,
   onToggleTask,
+  onToggleGoal,
   onEditTask,
   onArchiveTask,
   onDeleteTask,
@@ -70,13 +71,30 @@ export function PlannerDayView({
             <ul className="planner-context-list">
               {goals.map((goal) => (
                 <li key={goal.id} className="planner-context-item">
-                  <Target size={14} className="context-icon" />
-                  <div>
-                    <div className={`context-title${goal.is_completed ? ' done' : ''}`}>
-                      {goal.title}
+                  <button
+                    type="button"
+                    className="planner-goal-toggle"
+                    onClick={() => onToggleGoal && onToggleGoal(goal, !goal.is_completed)}
+                    aria-pressed={Boolean(goal.is_completed)}
+                    aria-label={
+                      goal.is_completed
+                        ? `Mark goal "${goal.title}" incomplete`
+                        : `Mark goal "${goal.title}" complete`
+                    }
+                  >
+                    <span
+                      className={`habit-check-btn${goal.is_completed ? ' checked' : ''}`}
+                      style={{ width: '20px', height: '20px' }}
+                    >
+                      {goal.is_completed && <Check size={12} strokeWidth={2.6} />}
+                    </span>
+                    <div>
+                      <div className={`context-title${goal.is_completed ? ' done' : ''}`}>
+                        {goal.title}
+                      </div>
+                      <div className="context-meta">{goal.period} goal</div>
                     </div>
-                    <div className="context-meta">{goal.period} goal</div>
-                  </div>
+                  </button>
                 </li>
               ))}
             </ul>
