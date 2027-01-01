@@ -4,7 +4,7 @@ import { formatMonthYear, getMonthGrid } from '../../lib/dates';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function MonthlyCalendarCard() {
+export function MonthlyCalendarCard({ markedDates = new Set(), onSelectDate }) {
   const now = new Date();
   const [view, setView] = useState({
     year: now.getFullYear(),
@@ -18,17 +18,15 @@ export function MonthlyCalendarCard() {
   const monthLabel = formatMonthYear(view.year, view.month);
 
   const goToPreviousMonth = () => {
-    setView((prev) => {
-      if (prev.month === 0) return { year: prev.year - 1, month: 11 };
-      return { year: prev.year, month: prev.month - 1 };
-    });
+    setView((prev) =>
+      prev.month === 0 ? { year: prev.year - 1, month: 11 } : { year: prev.year, month: prev.month - 1 },
+    );
   };
 
   const goToNextMonth = () => {
-    setView((prev) => {
-      if (prev.month === 11) return { year: prev.year + 1, month: 0 };
-      return { year: prev.year, month: prev.month + 1 };
-    });
+    setView((prev) =>
+      prev.month === 11 ? { year: prev.year + 1, month: 0 } : { year: prev.year, month: prev.month + 1 },
+    );
   };
 
   const goToToday = () => {
@@ -42,28 +40,14 @@ export function MonthlyCalendarCard() {
         <h2 className="card-title">{monthLabel}</h2>
         <div className="calendar-controls">
           {!isViewingCurrentMonth && (
-            <button
-              type="button"
-              className="calendar-today-btn"
-              onClick={goToToday}
-            >
+            <button type="button" className="calendar-today-btn" onClick={goToToday}>
               Today
             </button>
           )}
-          <button
-            type="button"
-            className="calendar-nav-btn"
-            onClick={goToPreviousMonth}
-            aria-label="Previous month"
-          >
+          <button type="button" className="calendar-nav-btn" onClick={goToPreviousMonth} aria-label="Previous month">
             <ChevronLeft size={15} strokeWidth={2} />
           </button>
-          <button
-            type="button"
-            className="calendar-nav-btn"
-            onClick={goToNextMonth}
-            aria-label="Next month"
-          >
+          <button type="button" className="calendar-nav-btn" onClick={goToNextMonth} aria-label="Next month">
             <ChevronRight size={15} strokeWidth={2} />
           </button>
         </div>
@@ -75,23 +59,30 @@ export function MonthlyCalendarCard() {
             {day.slice(0, 2)}
           </div>
         ))}
-        {cells.map((cell) => (
-          <div
-            key={cell.dateString}
-            role="gridcell"
-            aria-label={cell.dateString}
-            aria-current={cell.isToday ? 'date' : undefined}
-            className={[
-              'calendar-day tabular-nums',
-              cell.isCurrentMonth ? '' : 'outside',
-              cell.isToday ? 'today' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {cell.dayNumber}
-          </div>
-        ))}
+        {cells.map((cell) => {
+          const hasMarker = markedDates.has(cell.dateString);
+          return (
+            <button
+              key={cell.dateString}
+              type="button"
+              role="gridcell"
+              onClick={() => onSelectDate && onSelectDate(cell.dateString)}
+              aria-label={`${cell.dateString}${hasMarker ? ' (has items)' : ''}`}
+              aria-current={cell.isToday ? 'date' : undefined}
+              className={[
+                'calendar-day calendar-day-btn tabular-nums',
+                cell.isCurrentMonth ? '' : 'outside',
+                cell.isToday ? 'today' : '',
+                hasMarker ? 'has-marker' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <span>{cell.dayNumber}</span>
+              {hasMarker && <span className="calendar-marker-dot" aria-hidden="true" />}
+            </button>
+          );
+        })}
       </div>
     </section>
   );
