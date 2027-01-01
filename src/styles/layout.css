@@ -640,6 +640,22 @@
   border: 1px solid rgba(243, 107, 22, 0.25);
 }
 
+.error-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background-color: #fef2f2;
+  color: #991b1b;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid #fecaca;
+}
+
+[data-theme='dark'] .error-box {
+  background-color: rgba(185, 28, 28, 0.16);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
 /* Login Page */
 .login-page {
   min-height: 100svh;

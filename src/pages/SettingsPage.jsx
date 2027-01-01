@@ -1,10 +1,26 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { LogOut } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ThemeToggle } from '../components/layout/ThemeToggle';
+import { useAuth } from '../hooks/useAuth';
 
 export function SettingsPage({ theme, onThemeChange }) {
+  const { user, signOut, settingsError } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+
+  const handleSignOut = async () => {
+    setSignOutError('');
+    setSigningOut(true);
+    const { error } = await signOut();
+    setSigningOut(false);
+    if (error) {
+      setSignOutError(error.message || 'Could not sign out. Please try again.');
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -21,13 +37,31 @@ export function SettingsPage({ theme, onThemeChange }) {
         </Card>
 
         <Card title="Account">
-          <p className="card-body">
-            My Space is a private workspace. Sign-in is not yet connected.
-          </p>
-          <div style={{ marginTop: '12px' }}>
-            <Link to="/login" className="btn">
-              View Login Screen
-            </Link>
+          <div className="setting-row">
+            <div>
+              <p className="card-body">
+                Signed in as <strong>{user?.email || 'Unknown user'}</strong>
+              </p>
+              {settingsError && (
+                <p className="empty-state-hint" style={{ marginTop: '6px' }}>
+                  Account preferences sync pending: {settingsError}
+                </p>
+              )}
+              {signOutError && (
+                <div className="error-box" role="alert" style={{ marginTop: '8px' }}>
+                  {signOutError}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn"
+              onClick={handleSignOut}
+              disabled={signingOut}
+            >
+              <LogOut size={15} />
+              <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+            </button>
           </div>
         </Card>
 

@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './components/auth/AuthProvider';
+import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { useTheme } from './hooks/useTheme';
 import { TodayPage } from './pages/TodayPage';
@@ -17,37 +19,41 @@ export default function App() {
   const { theme, setTheme, toggleTheme } = useTheme();
 
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={<LoginPage theme={theme} onThemeChange={setTheme} />}
-      />
-
-      <Route
-        element={
-          <AppShell
-            theme={theme}
-            onThemeChange={setTheme}
-            onToggleTheme={toggleTheme}
-          />
-        }
-      >
-        <Route path="/" element={<TodayPage />} />
-        <Route path="/planner" element={<PlannerPage />} />
-        <Route path="/habits" element={<HabitsPage />} />
-        <Route path="/tasks" element={<TasksPage />} />
-        <Route path="/projects" element={<ProjectsGoalsPage />} />
-        <Route path="/opportunities" element={<OpportunitiesPage />} />
-        <Route path="/learning" element={<LearningPage />} />
-        <Route path="/notes" element={<NotesPage />} />
-        <Route path="/archive" element={<ArchivePage />} />
+    <AuthProvider>
+      <Routes>
         <Route
-          path="/settings"
-          element={<SettingsPage theme={theme} onThemeChange={setTheme} />}
+          path="/login"
+          element={<LoginPage theme={theme} onThemeChange={setTheme} />}
         />
-      </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppShell
+                theme={theme}
+                onThemeChange={setTheme}
+                onToggleTheme={toggleTheme}
+              />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/" element={<TodayPage />} />
+          <Route path="/planner" element={<PlannerPage />} />
+          <Route path="/habits" element={<HabitsPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/projects" element={<ProjectsGoalsPage />} />
+          <Route path="/opportunities" element={<OpportunitiesPage />} />
+          <Route path="/learning" element={<LearningPage />} />
+          <Route path="/notes" element={<NotesPage />} />
+          <Route path="/archive" element={<ArchivePage />} />
+          <Route
+            path="/settings"
+            element={<SettingsPage theme={theme} onThemeChange={setTheme} />}
+          />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
   );
 }

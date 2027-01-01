@@ -1,8 +1,46 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import { ThemeToggle } from '../components/layout/ThemeToggle';
+import { useAuth } from '../hooks/useAuth';
 
 export function LoginPage({ theme, onThemeChange }) {
+  const { user, loading, isConfigured, signIn } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const from = location.state?.from?.pathname || '/';
+
+  if (!loading && user) {
+    return <Navigate to={from} replace />;
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setErrorMessage('');
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setErrorMessage('Please enter both your email and password.');
+      return;
+    }
+
+    setSubmitting(true);
+    const { error } = await signIn({ email: trimmedEmail, password });
+    setSubmitting(false);
+
+    if (error) {
+      setErrorMessage(error.message || 'Unable to sign in. Please check your credentials.');
+      return;
+    }
+
+    navigate(from, { replace: true });
+  };
+
   return (
     <div className="login-page">
       <div className="card login-card">
@@ -18,17 +56,21 @@ export function LoginPage({ theme, onThemeChange }) {
           </div>
         </div>
 
-        <div className="notice-box" style={{ marginBottom: '16px' }}>
-          Sign-in will be enabled once your account database is connected. Public
-          registration is disabled.
-        </div>
+        {!isConfigured && (
+          <div className="notice-box" style={{ marginBottom: '16px' }}>
+            Supabase environment variables are missing. Add{' '}
+            <code>VITE_SUPABASE_URL</code> and{' '}
+            <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env.local</code>.
+          </div>
+        )}
 
-        <form
-          className="form-stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
+        {errorMessage && (
+          <div className="error-box" role="alert" style={{ marginBottom: '16px' }}>
+            {errorMessage}
+          </div>
+        )}
+
+        <form className="form-stack" onSubmit={handleSubmit} noValidate>
           <div className="field">
             <label htmlFor="login-email">Email</label>
             <input
@@ -37,7 +79,10 @@ export function LoginPage({ theme, onThemeChange }) {
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
-              disabled
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={!isConfigured || submitting}
+              required
             />
           </div>
 
@@ -49,25 +94,25 @@ export function LoginPage({ theme, onThemeChange }) {
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
-              disabled
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={!isConfigured || submitting}
+              required
             />
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={!isConfigured || submitting}
+          >
             <Lock size={15} />
-            <span>Sign in</span>
+            <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
           </button>
         </form>
 
         <div className="login-footer">
-          <Link
-            to="/"
-            className="text-link"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-          >
-            <ArrowLeft size={14} />
-            <span>Back to dashboard</span>
-          </Link>
+          <span>Private access only</span>
           <ThemeToggle theme={theme} onChange={onThemeChange} />
         </div>
       </div>
