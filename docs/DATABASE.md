@@ -471,7 +471,7 @@ CREATE INDEX idx_notes_user_type_date
 
 ## 6. Row Level Security (RLS) Policies
 
-1. **Explicit table privileges:** `REVOKE ALL ON TABLE <all 10 tables> FROM PUBLIC, anon;` and `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE <all 10 tables> TO authenticated;`. Do not rely on project default privileges.
+1. **Explicit table privileges:** `REVOKE ALL ON TABLE <all 10 tables> FROM PUBLIC, anon;`, `REVOKE REFERENCES, TRIGGER, TRUNCATE ON TABLE <all 10 tables> FROM authenticated;` (applied in `0002_revoke_unneeded_authenticated_privileges.sql` to strip Supabase project defaults), and `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE <all 10 tables> TO authenticated;`. Result: `anon` = 0 grants, `authenticated` = exactly 40 grants (4 DML ops × 10 tables).
 2. **Enable RLS on all 10 tables:** (`ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;`).
 3. **No anonymous access:** All policies specify `TO authenticated`. Requests with `anon` and no session are denied by both table privileges and RLS.
 4. **Standard owner policies on all 10 tables:**
@@ -499,9 +499,11 @@ Migrations are committed in Git under `supabase/migrations/`:
    - All 10 tables with constraints and defaults.
    - All 10 indexes above.
    - `ENABLE ROW LEVEL SECURITY` + all owner and FK-ownership policies.
-2. **`supabase/seed.sql`** *(optional synthetic dev seed)*
+2. **`supabase/migrations/0002_revoke_unneeded_authenticated_privileges.sql`**
+   - Revokes Supabase-default `REFERENCES`, `TRIGGER`, and `TRUNCATE` privileges from `authenticated` on all 10 tables while keeping `SELECT`, `INSERT`, `UPDATE`, and `DELETE`.
+3. **`supabase/seed.sql`** *(optional synthetic dev seed)*
    - Populates realistic fictional records for a separate test account UUID. Do **not** run against your personal account or in production.
-3. Future changes add new numbered migrations (`0002_...sql`); applied migrations are never edited retroactively.
+4. Future changes add new numbered migrations (`0003_...sql`); applied migrations are never edited retroactively.
 
 ---
 
